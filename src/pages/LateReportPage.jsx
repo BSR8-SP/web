@@ -6,8 +6,9 @@ import { ptBR } from "date-fns/locale"
 import { TimeInput } from '../components/ui/time-input.jsx'
 import { Calendar } from "@/components/ui/calendar"
 import LateReportMap from '../components/map/LateReportMap.jsx'
-import { useSubmitLateRating } from '../hooks/useSubmitLateRating.js'
+import { useSubmitRating } from '../hooks/useSubmitRating.js'
 import { buildLateRatingPayload, getLateReportError } from '../utils/lateRatingPayload.js'
+import { createLateRating } from '../services/ratings.js'
 
 
 function SubmitButton ({ disabled }) {
@@ -274,7 +275,7 @@ export default function LateReportPage() {
     const [end, setEnd] = useState(null);
 
     // hook variables
-    const { submit, loading: submitting } = useSubmitLateRating();
+    const { submit, loading: submitting } = useSubmitRating(createLateRating);
 
     // calculating travelTime
     useEffect(() => {
