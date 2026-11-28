@@ -39,61 +39,66 @@ export default function LateReportPage() {
     // options for question 1 - crowdedness
     const options_crowdedness = [
         {
-            value: "vazio",
+            value: 5,
             title: "Vazio",
             subtitle: "Há vários lugares disponíveis para se sentar"
         },
         {
-            value: "sentado",
+            value: 4,
             title: "Sentado",
             subtitle: "Há poucos lugares disponíveis para se sentar"
         },
         {
-            value: "em_pe",
+            value: 3,
             title: "Em pé",
             subtitle: "Todos os lugares estão ocupados, mas há bastante espaço pra ficar em pé"
         },
         {
-            value: "cheio",
+            value: 2,
             title: "Cheio",
             subtitle: "Há pouco espaço para ficar em pé, mas ainda é possível embarcar"
         },
         {
-            value: "lotado",
+            value: 1,
             title: "Lotado",
             subtitle: "Não há mais nenhum espaço razoável no ônibus"
+        },
+        {
+            value: -1,
+            title: "Não responder",
+            subtitle: ""
         }
     ];
 
     // options for question 2 - traffic level
     const options_traffic = [
         {
-            value: "nenhum",
+            value: 5,
             title: "Nenhum",
             subtitle: "O ônibus passa sem impedimentos"
         },
         {
-            value: "leve",
+            value: 4,
             title: "Leve",
             subtitle: "O ônibus ocasionalmente para"
         },
         {
-            value: "moderado",
+            value: 3,
             title: "Moderado",
             subtitle: "O ônibus para várias vezes"
         },
         {
-            value: "alto",
+            value: 2,
             title: "Alto",
             subtitle: "O ônibus fica um longo período de tempo parado"
         },
         {
-            value: "muito_alto",
+            value: 1,
             title: "Muito Alto",
             subtitle: "O ônibus fica parado por um período extremamente longo"
         },
         {
-            value: "nao_responder",
+            value: -1,
             title: "Não responder",
             subtitle: ""
         }
@@ -102,32 +107,32 @@ export default function LateReportPage() {
     // options for question 4 - safety
     const options_safety = [
         {
-            value: "muito_seguro",
+            value: 5,
             title: "Muito seguro",
             subtitle: "Senti-me completamente seguro durante o trajeto."
         },
         {
-            value: "seguro",
+            value: 4,
             title: "Seguro",
             subtitle: "Senti-me relativamente seguro durante o trajeto."
         },
         {
-            value: "neutro",
+            value: 3,
             title: "Nem seguro, nem inseguro",
             subtitle: "Não percebi situações de risco ou segurança."
         },
         {
-            value: "inseguro",
+            value: 2,
             title: "Inseguro",
             subtitle: "Senti algum risco ou desconforto."
         },
         {
-            value: "muito_inseguro",
+            value: 1,
             title: "Muito inseguro",
             subtitle: "Não me senti seguro durante o trajeto."
         },
         {
-            value: "nao_responder",
+            value: -1,
             title: "Não responder",
             subtitle: ""
         }
@@ -179,32 +184,32 @@ export default function LateReportPage() {
     // options for question 7 - infrastructure
     const options_infrastructure1 = [
         {
-            value: "muito_ruim",
-            title: "Muito ruim",
-            subtitle: "Linha com ônibus velhos, defeituosos, desconfortáveis e sem ar condicionado"
-        },
-        {
-            value: "ruim",
-            title: "Ruim",
-            subtitle: "Linha com ônibus de infraestrutura ruim de forma geral, mas com qualidades ocasionais"
-        },
-        {
-            value: "razoavel",
-            title: "Razoável",
-            subtitle: "Ônibus da linha têm condições intermediárias de forma geral"
-        },
-        {
-            value: "boa",
-            title: "Boa",
-            subtitle: "Linha com ônibus de boa infraestrutura, com problemas ocasionais"
-        },
-        {
-            value: "muito_boa",
+            value: 5,
             title: "Muito boa",
             subtitle: "Linha com ônibus de ótima infraestrutura"
         },
         {
-            value: "nao_responder",
+            value: 4,
+            title: "Boa",
+            subtitle: "Linha com ônibus de boa infraestrutura, com problemas ocasionais"
+        },
+        {
+            value: 3,
+            title: "Razoável",
+            subtitle: "Ônibus da linha têm condições intermediárias de forma geral"
+        },
+        {
+            value: 2,
+            title: "Ruim",
+            subtitle: "Linha com ônibus de infraestrutura ruim de forma geral, mas com qualidades ocasionais"
+        },
+        {
+            value: 1,
+            title: "Muito ruim",
+            subtitle: "Linha com ônibus velhos, defeituosos, desconfortáveis e sem ar condicionado"
+        },
+        {
+            value: -1,
             title: "Não responder",
             subtitle: ""
         }
@@ -250,7 +255,7 @@ export default function LateReportPage() {
     // variables for each question
     const [date, setDate] = useState(undefined) // date the user wants to report about
     const [startTime, setStartTime] = useState("08:00"); // starting time of the period the user wants to report about
-    const [endTime, setEndTime] = useState("10:00"); // ending time of the period the user wants to report about
+    const [endTime, setEndTime] = useState("09:00"); // ending time of the period the user wants to report about
     const [crowdedness, setCrowdedness] = useState(options_crowdedness[0].value) // question 1 - crowdedness
     const [traffic, setTraffic] = useState(options_traffic[0].value) // question 2 - traffic level
     const [travelTime, setTravelTime] = useState(""); // question 3 - time in minutes
@@ -270,7 +275,6 @@ export default function LateReportPage() {
 
     function handleSubmit(e) {
         e.preventDefault();
-        console.log("handleSubmit foi chamado!");
     
         // Check if times are valid
         const isValidTime = (time) => {
