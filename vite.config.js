@@ -18,6 +18,11 @@ export default defineConfig({
         changeOrigin: true,
         headers: { "ngrok-skip-browser-warning": "true" },
       },
+      "/ratings": {
+        target: "https://ranked-brunch-send.ngrok-free.dev",
+        changeOrigin: true,
+        headers: { "ngrok-skip-browser-warning": "true" },
+      },
     },
   },
 });
