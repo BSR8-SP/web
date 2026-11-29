@@ -27,7 +27,7 @@ const API_URL = (
     return `Erro ${response.status} na API`;
   }
   
-  export async function apiRequest(path, { method = "GET", params, body, signal } = {}) {
+  export async function apiRequest(path, { method = "GET", params, body, signal, headers = {} } = {}) {
     const url = new URL(`${API_URL}${path}`, window.location.origin);
     if (params) {
       Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
@@ -42,9 +42,9 @@ const API_URL = (
         headers: {
           Accept: "application/json",
           ...(hasBody && { "Content-Type": "application/json" }),
-          // Desliga a página de aviso do ngrok gratuito.
           "ngrok-skip-browser-warning": "true",
-        },
+          ...headers,
+      },
         body: hasBody ? JSON.stringify(body) : undefined,
       });
     } catch (error) {

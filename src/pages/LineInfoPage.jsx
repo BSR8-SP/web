@@ -49,12 +49,12 @@ const DAY_CHART_METRICS = {
     crowdedness: {
         field: "average_crowdedness",
         label: "Lotação média",
-        hint: "5 = vazio, 1 = lotado"
+        hint: "5 = vazio, 1 = lotado, 0 = sem dados"
     },
     traffic: {
         field: "average_traffic_quality",
         label: "Trânsito médio",
-        hint: "5 = sem trânsito, 1 = muito trânsito"
+        hint: "5 = sem trânsito, 1 = muito trânsito, 0 = sem dados"
     },
 }
 
@@ -152,31 +152,37 @@ function DayChart({ data, loading, error, scope }) {
 
                 {error && <p role="alert" className="text-sm text-destructive">Erro ao carregar o gráfico: {error}</p>}
                 {loading && !data && <p className="text-sm text-muted-foreground">Carregando…</p>}
-                {data && !hasData && <p className="text-sm text-muted-foreground">Sem avaliações para este filtro.</p>}
-
-                <ChartContainer config={chartConfig}>
-                    <BarChart accessibilityLayer data={chartData}>
-                        <CartesianGrid vertical={false} />
-                        <XAxis dataKey="hour" tickLine={false} tickMargin={10} axisLine={false} />
-                        <YAxis domain={[0, 5]} ticks={[1, 2, 3, 4, 5]} tickLine={false} axisLine={false} width={20} />
-                        <ChartTooltip
-                            cursor={true}
-                            content={
-                                <ChartTooltipContent
-                                    labelFormatter={(_, payload) => {
-                                        const item = payload?.[0]?.payload
-                                        return item ? `${item.range} (${item.count} avaliações)` : ""
-                                    }}
+                {data && !hasData ? (
+                    <p className="text-sm text-muted-foreground">
+                        Sem avaliações para este filtro.
+                    </p>
+                ) : (
+                    data && (
+                        <ChartContainer config={chartConfig}>
+                            <BarChart accessibilityLayer data={chartData}>
+                                <CartesianGrid vertical={false} />
+                                <XAxis dataKey="hour" tickLine={false} tickMargin={10} axisLine={false} />
+                                <YAxis domain={[0, 5]} ticks={[1, 2, 3, 4, 5]} tickLine={false} axisLine={false} width={20} />
+                                <ChartTooltip
+                                    cursor={true}
+                                    content={
+                                        <ChartTooltipContent
+                                            labelFormatter={(_, payload) => {
+                                                const item = payload?.[0]?.payload
+                                                return item ? `${item.range} (${item.count} avaliações)` : ""
+                                            }}
+                                        />
+                                    }
                                 />
-                            }
-                        />
-                        <Bar dataKey="value" radius={4}>
-                            {chartData.map((item) => (
-                                <Cell key={item.hour} fill={scoreColor(item.value)} />
-                            ))}
-                        </Bar>
-                    </BarChart>
-                </ChartContainer>
+                                <Bar dataKey="value" radius={4}>
+                                    {chartData.map((item) => (
+                                        <Cell key={item.hour} fill={scoreColor(item.value)} />
+                                    ))}
+                                </Bar>
+                            </BarChart>
+                        </ChartContainer>
+                    )
+                )}
             </CardContent>
         </Card>
     )
@@ -269,7 +275,7 @@ function StatsSection({ stats, loading, error, scope }) {
 }
 
 
-function CommentsSection({ bus_line_id }) {
+function CommentsSection({ bus_line_id, directionText }) {
     const [newComment, setNewComment] = useState("");
 
     const {
@@ -295,7 +301,7 @@ function CommentsSection({ bus_line_id }) {
             <h1>Comentários</h1>
 
             <Textarea
-                placeholder='Escreva um comentário sobre a linha XXXX-XX - Lorem Ipsum...'
+                placeholder={`Escreva um comentário sobre a linha ${bus_line_id.split(".")[0]}: ${directionText}`}
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
             />
@@ -328,7 +334,10 @@ function CommentsSection({ bus_line_id }) {
                         <div className='flex justify-end mt-5'>
                             <Button
                                 variant='ghost'
-                                onClick={() => interactWithComment(comment.id, "positive")}
+                                onClick={() => interactWithComment(
+                                    comment.id,
+                                    comment.my_reaction === "positive" ? "remove" : "positive"
+                                )}
                                 disabled={isInteracting}
                             >
                                 <ThumbsUp/>
@@ -336,7 +345,10 @@ function CommentsSection({ bus_line_id }) {
                             </Button>
                             <Button
                                 variant='ghost'
-                                onClick={() => interactWithComment(comment.id, "negative")}
+                                onClick={() => interactWithComment(
+                                    comment.id,
+                                    comment.my_reaction === "negative" ? "remove" : "negative"
+                                )}
                             >
                                 <ThumbsDown/>
                                 {comment.interactions_negative}
@@ -413,10 +425,10 @@ function LineInfoContent({ lineId }) {
     else if (line) directionText = `${line.from} → ${line.to}${line.circular ? " (circular)" : ""}`
 
     return(
-        <div className='flex flex-col justify-center items-center gap-3 lg:w-[700px] md:w-[500px] w-[350px]'>
+        <div className='flex flex-col justify-center items-center py-[50px] gap-10 lg:w-[700px] md:w-[500px] w-[350px]'>
 
-            <div className="flex flex-col items-center">
-                <h1>{line?.label ?? parsed.code}</h1>
+            <div className="flex flex-col items-center text-xl font-bold">
+                <h1 className='text-3xl'>{line?.label ?? parsed.code}</h1>
                 <p>Sentido: {directionText}</p>
             </div>
 
@@ -451,7 +463,7 @@ function LineInfoContent({ lineId }) {
                 scope={statsScope}
             />
 
-            <CommentsSection bus_line_id={"177H-10"}/>
+            <CommentsSection bus_line_id={lineId} directionText={directionText} />
         </div>
     )
 }
