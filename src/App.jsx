@@ -32,7 +32,7 @@ function App() {
 						element={<SearchLinePage />}
 					/>
 					<Route
-						path='/lineinfo'
+						path='/lineinfo/:lineId'
 						element={<LineInfoPage />}
 					/>
 					<Route
