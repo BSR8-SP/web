@@ -13,11 +13,9 @@ export function useLineSearch() {
         setError(null);
 
         try {
-            const params = new URLSearchParams({
-                search: search_term.trim()
+            const data = await apiRequest("/maps/fetch_bus_lines", {
+                params: { search: search_term.trim() }
             });
-
-            const data = await apiRequest(`/maps/fetch_bus_lines?${params}`);
             setResults(data);
             return data; 
         }
