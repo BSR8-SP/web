@@ -25,7 +25,7 @@ const buttonClass =
     "w-[80%] md:w-[300px] py-3 rounded-full border border-black shadow " +
     "font-carl-sans font-bold hover:cursor-pointer";
 
-export default function LocationField({ location, setLocation, setCoords }) {
+export default function LocationField({ location, setLocation, setLatitude, setLongitude }) {
     const navigate = useNavigate();
 
     const [status, setStatus] = useState("asking");
@@ -64,7 +64,8 @@ export default function LocationField({ location, setLocation, setCoords }) {
 
                 // coordenadas como texto
                 setLocation(text || `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
-                setCoords({ latitude, longitude });
+                setLatitude(latitude);
+                setLongitude(longitude);
                 setStatus("granted");
             },
             () => {
@@ -75,7 +76,7 @@ export default function LocationField({ location, setLocation, setCoords }) {
             },
             { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
         );
-    }, [setLocation, setCoords, deny]);
+    }, [setLocation, setLatitude, setLongitude, deny]);
 
 
     // Cancela a busca de endereço se o componente for desmontado
@@ -95,7 +96,7 @@ export default function LocationField({ location, setLocation, setCoords }) {
                         type='button'
                         onClick={requestLocation}
                         className={`${buttonClass} bg-[#F08921] hover:bg-[#fcb45b]`}>
-                        Permitir localização
+                        Permitir acesso
                     </button>
                     <button
                         type='button'
