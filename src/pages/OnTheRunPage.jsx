@@ -2,15 +2,20 @@ import Question from '../components/ui/Question.jsx'
 import WarningPopUp from '../components/ui/WarningPopUp.jsx'
 import { useState } from 'react'
 import LocationField from '../components/ui/LocationField.jsx'
+import BusLineSearch from '../components/map/BusLineSearch.jsx'
+import { useSubmitRating } from '../hooks/useSubmitRating.js'
+import { buildOnTheRunRatingPayload, getOnTheRunReportError } from '../utils/onTheRunRatingPayload.js'
+import { createOnTheRunRating } from '../services/ratings.js'
 
 
-function SubmitButton () {
+function SubmitButton ({ disabled }) {
     return (
-        <button type='submit' className='bg-[#F08921] hover:bg-[#fcb45b] hover:cursor-pointer shadow border border-black
+        <button type='submit' disabled={disabled} className='bg-[#F08921] hover:bg-[#fcb45b] hover:cursor-pointer shadow border border-black
                     w-[80%]  h-[110px] md:w-[300px] p-10 rounded-full m-10
                     flex items-center justify-center gap-5
+                    disabled:opacity-60 disabled:hover:bg-[#F08921] disabled:hover:cursor-not-allowed
                     font-carl-sans font-bold'>
-            Enviar resposta
+            {disabled ? 'Enviando...' : 'Enviar resposta'}
         </button>
     );
 
@@ -27,27 +32,27 @@ export default function OnTheRunPage() {
     // options for question 1 - crowdedness
     const options_crowdedness = [
         {
-            value: "vazio",
+            value: 5,
             title: "Vazio",
             subtitle: "Há vários lugares disponíveis para se sentar"
         },
         {
-            value: "sentado",
+            value: 4,
             title: "Sentado",
             subtitle: "Há poucos lugares disponíveis para se sentar"
         },
         {
-            value: "em_pe",
+            value: 3,
             title: "Em pé",
             subtitle: "Todos os lugares estão ocupados, mas há bastante espaço pra ficar em pé"
         },
         {
-            value: "cheio",
+            value: 2,
             title: "Cheio",
             subtitle: "Há pouco espaço para ficar em pé, mas ainda é possível embarcar"
         },
         {
-            value: "lotado",
+            value: 1,
             title: "Lotado",
             subtitle: "Não há mais nenhum espaço razoável no ônibus"
         }
@@ -60,41 +65,34 @@ export default function OnTheRunPage() {
     const [warningText, setWarningText] = useState("");
 
     // variables for each question
+    const [line, setLine] = useState(null);
     const [location, setLocation] = useState("")
-    const [coords, setCoords] = useState(null)
+    const [latitude, setLatitude] = useState(null)
+    const [longitude, setLongitude] = useState(null)
     const [crowdedness, setCrowdedness] = useState(options_crowdedness[0].value) // question 1 - crowdedness
 
-    function handleSubmit(e) {
+    // hook variables
+    const { submit, loading: submitting } = useSubmitRating(createOnTheRunRating);
+
+    async function handleSubmit(e) {
         e.preventDefault();
+        if (submitting) return;
+
     
-        // Check if location is filled
-        const trimmedLocation = location.trim();
-    
-        if (!trimmedLocation) {
-            setWarningText("Por favor, informe uma localização.");
+        // Fields demanded by the backend: data, line and section
+        const missingError = getOnTheRunReportError({ line });
+        if (missingError) {
+            setWarningText(missingError);
             setWarningActive(true);
             return;
         }
     
-        // Check if location is a CEP or an address
-        const cepRegex = /^\d{5}-?\d{3}$/;
-        const isCEP = cepRegex.test(trimmedLocation);
+        const payload = buildOnTheRunRatingPayload({
+            line, latitude, longitude, crowdedness,
+        });
     
-        const locationType = isCEP ? "CEP" : "Endereço";
-    
-        // Collect responses
-        const responses = {
-            location: {
-                type: locationType,
-                value: trimmedLocation,
-                coordinates: coords
-            },
-            crowdedness
-        };
-    
-        console.log("Respostas do formulário:", responses);
-    
-        setWarningText("Resposta recebida");
+        const result = await submit(payload);
+        setWarningText(result.ok ? "Resposta recebida" : `Não foi possível enviar: ${result.error}`);
         setWarningActive(true);
     }
 
@@ -105,12 +103,14 @@ export default function OnTheRunPage() {
             <LocationField
                 location={location}
                 setLocation={setLocation}
-                setCoords={setCoords}
+                setLatitude={setLatitude}
+                setLongitude={setLongitude}
             />
 
             {location && (
                 <>
                     <div className='w-[90%] md:w-[700px] flex flex-col gap-6'>
+                        <BusLineSearch value={line} onChange={setLine} />
                         <Question type="radio" options={options_crowdedness} selected={crowdedness} onChange={setCrowdedness} question={questions[0]} />
                     </div>
                     <SubmitButton />

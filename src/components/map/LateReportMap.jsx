@@ -2,8 +2,9 @@ import { useEffect, useMemo } from "react";
 import L from "leaflet";
 import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from "react-leaflet";
 import TransitRoute from "./TransitRoute";
-import { useTransitData } from "../../hooks/useTransitData";
-import { buildRouteGraph, findPath } from "../../utils/routePath";
+import BusLineSearch from "./BusLineSearch";
+import { useBusRoute } from "../../hooks/useBusRoute";
+import { buildRouteIndex, canEndAt, sliceRoute } from "../../utils/routeSlice";
 import "leaflet/dist/leaflet.css";
 
 const labelClass = "flex min-w-0 flex-col gap-1 text-sm font-medium text-gray-700";
@@ -26,50 +27,45 @@ function RouteViewport({ features }) {
 
 const toLatLng = ([lng, lat]) => [lat, lng];
 
+/**
+ * Props controladas pelo pai:
+ *   line:      objeto da linha escolhida ({ code, label, direction, from, to }) ou null
+ *   direction: 1 | 2 | ""  (derivado da linha escolhida)
+ *   start/end: paradas { key, name, coordinates: [lng, lat] } ou null
+ */
 export default function LateReportMap({
   line, setLine,
   direction, setDirection,
   start, setStart,
   end, setEnd,
 }) {
-  const { data, error } = useTransitData();
+  // Geometria e paradas vêm do backend (/maps/fetch_route)
+  const { features: routeFeatures, stops, loading, error } = useBusRoute(line?.code, direction);
 
-  // Tudo abaixo é DERIVADO de line/direction/start/end: não vira estado.
-  const directions = useMemo(
-    () => (data && line ? data.getDirections(line) : []),
-    [data, line]
+  // Tudo abaixo é DERIVADO: não vira estado.
+  // Ancora cada parada no traçado (1x por rota) e detecta linhas circulares.
+  const routeIndex = useMemo(
+    () => (routeFeatures.length && stops.length ? buildRouteIndex(routeFeatures, stops, { circular: line?.circular }) : null),
+    [routeFeatures, stops, line?.circular]
   );
-  const routeFeatures = useMemo(
-    () => (data && direction ? data.getRouteFeatures(direction) : []),
-    [data, direction]
-  );
-  const stops = useMemo(
-    () => (data && direction ? data.getStops(direction) : []),
-    [data, direction]
-  );
-  const graph = useMemo(
-    () => (routeFeatures.length ? buildRouteGraph(routeFeatures) : null),
-    [routeFeatures]
-  );
-  const path = useMemo(
-    () => (graph && start && end ? findPath(graph, start.coordinates, end.coordinates) : null),
-    [graph, start, end]
-  );
+  const circular = routeIndex?.circular ?? false;
 
   const startIndex = stops.findIndex((stop) => stop.key === start?.key);
+  const endIndex = stops.findIndex((stop) => stop.key === end?.key);
 
-  function handleLineChange(event) {
-    const nextLine = event.target.value;
-    const options = nextLine ? data.getDirections(nextLine) : [];
+  const path = useMemo(
+    () =>
+      routeIndex && startIndex !== -1 && endIndex !== -1
+        ? sliceRoute(routeIndex, startIndex, endIndex)
+        : null,
+    [routeIndex, startIndex, endIndex]
+  );
+
+  // Escolher (ou limpar) uma linha já define o sentido: cada resultado da busca
+  // é um par linha + sentido.
+  function handleLineChange(nextLine) {
     setLine(nextLine);
-    // se só existe um sentido, já seleciona
-    setDirection(options.length === 1 ? options[0].relationId : "");
-    setStart(null);
-    setEnd(null);
-  }
-
-  function handleDirectionChange(event) {
-    setDirection(event.target.value);
+    setDirection(nextLine ? nextLine.direction : "");
     setStart(null);
     setEnd(null);
   }
@@ -77,57 +73,20 @@ export default function LateReportMap({
   function handleStartChange(event) {
     const nextStart = stops.find((stop) => stop.key === event.target.value) ?? null;
     const nextIndex = stops.indexOf(nextStart);
-    const endIndex = stops.findIndex((stop) => stop.key === end?.key);
     setStart(nextStart);
-    if (endIndex !== -1 && endIndex <= nextIndex) setEnd(null);
+    if (endIndex !== -1 && !canEndAt(stops, circular, nextIndex, endIndex)) setEnd(null);
   }
 
   function handleEndChange(event) {
     setEnd(stops.find((stop) => stop.key === event.target.value) ?? null);
   }
 
-  if (error) {
-    return (
-      <p role="alert" className={errorClass}>
-        Erro ao carregar os dados de transporte: {error}
-      </p>
-    );
-  }
-  if (!data) return <p className={messageClass}>Carregando linhas…</p>;
-
   return (
     <section className="flex w-[90%] max-w-[1000px] min-w-0 flex-col gap-4">
       <div className="grid gap-3 grid-cols-1 sm:grid-cols-2">
-        <label className={labelClass}>
-          Linha
-          <select value={line} onChange={handleLineChange} className={selectClass}>
-            <option value="">Escolher uma linha</option>
-            {data.lines.map((ref) => (
-              <option key={ref} value={ref}>{ref}</option>
-            ))}
-          </select>
-        </label>
-
-        <label className={labelClass}>
-          Sentido
-          <select
-            value={direction}
-            onChange={handleDirectionChange}
-            disabled={directions.length === 0}
-            className={selectClass}
-          >
-            <option value="">Escolher um sentido</option>
-            {directions.map((d) => {
-              const circular = d.from && d.from === d.to;
-              const label = circular
-                ? `Circular (${d.from})`
-                : `${d.from || "?"} → ${d.to || "?"}`;
-              return (
-                <option key={d.relationId} value={d.relationId}>{label}</option>
-              );
-            })}
-          </select>
-        </label>
+        <div className="sm:col-span-2">
+          <BusLineSearch value={line} onChange={handleLineChange} />
+        </div>
 
         <label className={labelClass}>
           Início do trecho
@@ -154,7 +113,7 @@ export default function LateReportMap({
           >
             <option value="">Escolher uma parada</option>
             {stops.map((stop, index) => (
-              <option key={stop.key} value={stop.key} disabled={index <= startIndex}>
+              <option key={stop.key} value={stop.key} disabled={!canEndAt(stops, circular, startIndex, index)}>
                 {stop.name}
               </option>
             ))}
@@ -162,12 +121,18 @@ export default function LateReportMap({
         </label>
       </div>
 
-      {direction && stops.length === 0 && (
+      {loading && <p className={messageClass}>Carregando rota…</p>}
+      {error && (
+        <p role="alert" className={errorClass}>
+          Erro ao carregar a rota: {error}
+        </p>
+      )}
+      {line && !loading && !error && stops.length === 0 && (
         <p className={messageClass}>Nenhuma parada disponível para este sentido.</p>
       )}
       {start && end && !path && (
         <p role="alert" className={errorClass}>
-          Não foi possível traçar um caminho contínuo entre essas paradas.
+          Não foi possível traçar o trecho entre essas paradas.
         </p>
       )}
 
@@ -182,8 +147,8 @@ export default function LateReportMap({
         />
         <RouteViewport features={routeFeatures} />
         <TransitRoute
-          routeRef={line}
-          routeKey={direction}
+          routeRef={line?.label}
+          routeKey={`${line?.code ?? ""}:${direction}`}
           features={routeFeatures}
           highlightedPath={path}
           highlightKey={`${start?.key ?? ""}:${end?.key ?? ""}`}
