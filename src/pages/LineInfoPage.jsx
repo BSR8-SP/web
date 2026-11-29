@@ -1,137 +1,74 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useParams } from 'react-router';
 import { useComments } from "../hooks/useComments";
 
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue, } from "../components/ui/select"
-import { Input } from "../components/ui/input"
-import { Field, FieldGroup, FieldLabel } from "../components/ui/field"
-import { Label } from "../components/ui/label"
+import { FieldGroup, FieldLabel } from "../components/ui/field"
 import { Button } from '../components/ui/button'
 import { Textarea } from "../components/ui/textarea"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs"
-import { Card, CardContent, CardDescription, CardHeader, CardFooter, CardTitle } from "../components/ui/card"
-import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "../components/ui/chart"
+import { Tabs, TabsList, TabsTrigger } from "../components/ui/tabs"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card"
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "../components/ui/chart"
 
-import { Bar, BarChart, Pie, PieChart, CartesianGrid, XAxis } from "recharts"
+import { Bar, BarChart, Cell, CartesianGrid, XAxis, YAxis } from "recharts"
 
 import { ThumbsDown, ThumbsUp } from "lucide-react"
 
 import { TimeInput } from '../components/ui/time-input'
+import SectionHeatmap from '../components/map/SectionHeatmap.jsx'
+
+import { useBusRoute } from '../hooks/useBusRoute'
+import { useBusLineInfo, useBusLineMap, useBusLineStatistics } from '../hooks/useLineStatistics'
+import { useDebouncedValue } from '../hooks/useDebouncedValue'
+import { buildRouteIndex } from '../utils/routeSlice'
+import { ALL_DAYS, FULL_DAY, WEEK_DAY_OPTIONS, buildStatisticsSpec, parseLineId } from '../utils/statisticsSpec'
+import { formatPercent, formatScore, scoreColor } from '../utils/scores'
 
 
-
-const day_of_the_week = [
-    { label: "Segunda à sexta", value: "segunda-sexta" },
-    { label: "Sábados e domingos", value: "sabado-domingo" }
-]
-
-// mock data
-const crowdednessChartData = [
-    { hour: "00h", crowdedness: 1 },
-    { hour: "01h", crowdedness: 1 },
-    { hour: "02h", crowdedness: 1 },
-    { hour: "03h", crowdedness: 1 },
-    { hour: "04h", crowdedness: 1 },
-    { hour: "05h", crowdedness: 2 },
-    { hour: "06h", crowdedness: 3 },
-    { hour: "07h", crowdedness: 4 },
-    { hour: "08h", crowdedness: 5 },
-    { hour: "09h", crowdedness: 4 },
-    { hour: "10h", crowdedness: 3 },
-    { hour: "11h", crowdedness: 2 },
-    { hour: "12h", crowdedness: 3 },
-    { hour: "13h", crowdedness: 3 },
-    { hour: "14h", crowdedness: 2 },
-    { hour: "15h", crowdedness: 2 },
-    { hour: "16h", crowdedness: 2 },
-    { hour: "17h", crowdedness: 3 },
-    { hour: "18h", crowdedness: 5 },
-    { hour: "19h", crowdedness: 4 },
-    { hour: "20h", crowdedness: 2 },
-    { hour: "21h", crowdedness: 2 },
-    { hour: "22h", crowdedness: 1 },
-    { hour: "23h", crowdedness: 1 },
-]
-
-const crowdednessBarChartConfig = {
-    crowdedness: { label: "Lotação", color: "var(--chart-1)" }
+// Textos dos valores que o formulário de avaliação envia (e um fallback para os demais)
+const PROBLEM_LABELS = {
+    roubo: "Roubo",
+    furto: "Furto",
+    assedio: "Assédio",
+    outra: "Outra situação",
+    ar_condicionado: "Falta de ar condicionado",
+    onibus_velhos: "Ônibus velhos",
+    defeitos: "Ônibus com defeitos",
 }
 
-// mock data
-const incidentsPieChartData = [
-    { category: "robbery",      count: 12, fill:   "var(--color-robbery)" },
-    { category: "theft",        count: 20, fill:   "var(--color-theft)" },
-    { category: "harassment",   count: 45, fill:   "var(--color-harassment)" },
-    { category: "accident",     count: 2, fill:    "var(--color-accident)" },
-    { category: "no_incidents", count: 1100, fill: "var(--color-no_incidents)" }
-]
-
-const incidentsPieChartConfig = {
-    count:        { label: "Número de incidentes" },
-
-    robbery:      { label: "Roubos",    color: "var(--chart-1)" },
-    theft:        { label: "Furtos",    color: "var(--chart-2)" },
-    harassment:   { label: "Assédios",  color: "var(--chart-3)" },
-    accident:     { label: "Acidentes", color: "var(--chart-4)" },
-    no_incidents: { label: "Nenhum",    color: "var(--chart-5)" }
+function problemLabel(key) {
+    return PROBLEM_LABELS[key] ?? key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, " ")
 }
 
-// mock data
-const busFleetAgePieChartData = [
-    { category: "old",   count: 0,  fill: "var(--color-old)" },
-    { category: "mixed", count: 4,  fill: "var(--color-mixed)" },
-    { category: "new",   count: 19, fill: "var(--color-new)" }
-]
+const SAFETY_LABELS = ["Muito inseguro", "Inseguro", "Nem seguro, nem inseguro", "Seguro", "Muito seguro"]
+const INFRASTRUCTURE_LABELS = ["Muito ruim", "Ruim", "Razoável", "Boa", "Muito boa"]
 
-const busFleetAgePieChartConfig = {
-    count: { label: "Número de observações" },
+const scoreText = (value, labels) => labels[Math.min(5, Math.max(1, Math.round(value))) - 1]
 
-    old:   { label: "Velha", color: "var(--chart-1)" },
-    mixed: { label: "Misto", color: "var(--chart-2)" },
-    new:   { label: "Nova",  color: "var(--chart-3)" }
-}
-
-// mock data
-const busAirConditioningPieChartData = [
-    { category: "most", count: 46, fill: "var(--color-most)" },
-    { category: "half", count: 0, fill: "var(--color-half)" },
-    { category: "few", count: 0, fill: "var(--color-few)" }
-]
-
-const busAirConditioningPieChartConfig = {
-    count: { label: "Número de observações" },
-
-    most:  { label: "Maioria", color: "var(--chart-1)" },
-    half:  { label: "Metade",  color: "var(--chart-2)" },
-    few:   { label: "Poucos",  color: "var(--chart-3)" }
-}
-
-// mock data
-const busBreakdownPieChartData = [
-    { category: "frequent", count: 1, fill: "var(--color-frequent)" },
-    { category: "sometimes", count: 9, fill: "var(--color-sometimes)" },
-    { category: "rarely", count: 3, fill: "var(--color-rarely)" }
-]
-
-const busBreakdownPieChartConfig = {
-    count:     { label: "Número de observações" },
-
-    frequent:  { label: "Frequente", color: "var(--chart-1)" },
-    sometimes: { label: "Às vezes",  color: "var(--chart-2)" },
-    rarely:    { label: "Raramente",  color: "var(--chart-3)" }
+const DAY_CHART_METRICS = {
+    crowdedness: {
+        field: "average_crowdedness",
+        label: "Lotação média",
+        hint: "5 = vazio, 1 = lotado"
+    },
+    traffic: {
+        field: "average_traffic_quality",
+        label: "Trânsito médio",
+        hint: "5 = sem trânsito, 1 = muito trânsito"
+    },
 }
 
 
-
-function DayOfWeekDropdown() {
+function DayOfWeekDropdown({ value, onChange }) {
     return (
-        <Select items={day_of_the_week}>
+        <Select items={WEEK_DAY_OPTIONS} value={value} onValueChange={(next) => next && onChange(next)}>
             <SelectTrigger className="w-[200px]">
                 <SelectValue placeholder="Selecione um dia" />
             </SelectTrigger>
 
             <SelectContent>
                 <SelectGroup>
-                    {day_of_the_week.map((item) => (
+                    {WEEK_DAY_OPTIONS.map((item) => (
                         <SelectItem key={item.value} value={item.value}>
                             {item.label}
                         </SelectItem>
@@ -142,25 +79,20 @@ function DayOfWeekDropdown() {
     )
 }
 
-function TimeIntervalSelector() {
-
-    const [time, setTime] = useState({
-        start: "00:00",
-        end: "23:59",
-    });
+function TimeIntervalSelector({ value, onChange }) {
 
     const toMinutes = (time) => {
         const [hours, minutes] = time.split(":").map(Number);
         return hours * 60 + minutes;
     };
 
-    const handleTimeChange = (field, value) => {
-        const updatedTime = {...time, [field]: value};
+    const handleTimeChange = (field, newValue) => {
+        const updatedTime = {...value, [field]: newValue};
 
-        if (field === "start" && toMinutes(value) > toMinutes(time.end)) { updatedTime.start = time.end; }
-        if (field === "end" && toMinutes(value) < toMinutes(time.start)) { updatedTime.end = time.start; }
+        if (field === "start" && toMinutes(newValue) > toMinutes(value.end)) { updatedTime.start = value.end; }
+        if (field === "end" && toMinutes(newValue) < toMinutes(value.start)) { updatedTime.end = value.start; }
 
-        setTime(updatedTime);
+        onChange(updatedTime);
     };
 
     return (
@@ -170,7 +102,7 @@ function TimeIntervalSelector() {
                 <FieldLabel className="w-[40px] flex justify-center" htmlFor="time-interval-start">Início</FieldLabel>
                 <TimeInput
                     id="time-interval-start"
-                    value={time.start}
+                    value={value.start}
                     onChange={(time) => handleTimeChange("start", time)}
                 />
             </div>
@@ -179,7 +111,7 @@ function TimeIntervalSelector() {
                 <FieldLabel className="w-[40px] flex justify-center" htmlFor="time-interval-end">Fim</FieldLabel>
                 <TimeInput
                     id="time-interval-end"
-                    value={time.end}
+                    value={value.end}
                     onChange={(time) => handleTimeChange("end", time)}
                 />
             </div>
@@ -188,71 +120,61 @@ function TimeIntervalSelector() {
     )
 }
 
-function MapTabs() {
-    return (
-        <Tabs defaultValue="lotacao" className="w-full">
 
-            <TabsList>
-                <TabsTrigger value="lotacao">Lotação do ônibus</TabsTrigger>
-                <TabsTrigger value="duracao">Duração da viagem</TabsTrigger>
-            </TabsList>
+// Gráfico ao longo do dia: usa dia + trecho, e o horário é sempre o dia inteiro
+function DayChart({ data, loading, error, scope }) {
+    const [metric, setMetric] = useState("crowdedness")
+    const { field, label, hint } = DAY_CHART_METRICS[metric]
 
-            <TabsContent value="lotacao">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Lotação do ônibus</CardTitle>
-                        <CardDescription>
-                            Selecione um trecho da rota para visualizar a lotação.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="text-sm text-muted-foreground">
-                        (Add map here)
-                    </CardContent>
-                </Card>
-            </TabsContent>
+    const chartData = (data?.hourly_averages ?? []).map((hour) => ({
+        hour: `${hour.start_time.slice(0, 2)}h`,
+        range: `${hour.start_time}–${hour.end_time}`,
+        value: hour[field],
+        count: hour.rating_count,
+    }))
+    const hasData = chartData.some((item) => item.value != null)
 
-            <TabsContent value="duracao">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Duração da viagem</CardTitle>
-                        <CardDescription>
-                            Selecione um trecho da rota para visualizar o tempo de viagem.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="text-sm text-muted-foreground">
-                        (Add map here)
-                    </CardContent>
-                </Card>
-            </TabsContent>
-            
-        </Tabs>
-    )
-}
+    const chartConfig = { value: { label, color: "var(--chart-1)" } }
 
-
-function BusBarChart() {
     return (
         <Card className='w-full'>
             <CardHeader>
                 <CardTitle>Ao longo do dia</CardTitle>
-                <CardDescription>Lotação média do ônibus no trecho selecionado</CardDescription>
+                <CardDescription>{label} · {scope} · {hint}</CardDescription>
             </CardHeader>
-            <CardContent>
-                <ChartContainer config={crowdednessBarChartConfig}>
-                    <BarChart accessibilityLayer data={crowdednessChartData}>
+            <CardContent className="flex flex-col gap-4">
+                <Tabs value={metric} onValueChange={setMetric}>
+                    <TabsList>
+                        <TabsTrigger value="crowdedness">Lotação</TabsTrigger>
+                        <TabsTrigger value="traffic">Trânsito</TabsTrigger>
+                    </TabsList>
+                </Tabs>
+
+                {error && <p role="alert" className="text-sm text-destructive">Erro ao carregar o gráfico: {error}</p>}
+                {loading && !data && <p className="text-sm text-muted-foreground">Carregando…</p>}
+                {data && !hasData && <p className="text-sm text-muted-foreground">Sem avaliações para este filtro.</p>}
+
+                <ChartContainer config={chartConfig}>
+                    <BarChart accessibilityLayer data={chartData}>
                         <CartesianGrid vertical={false} />
-                        <XAxis
-                            dataKey="hour"
-                            tickLine={false}
-                            tickMargin={10}
-                            axisLine={false}
-                            tickFormatter={(value) => value.slice(0, 3)}
-                        />
+                        <XAxis dataKey="hour" tickLine={false} tickMargin={10} axisLine={false} />
+                        <YAxis domain={[0, 5]} ticks={[1, 2, 3, 4, 5]} tickLine={false} axisLine={false} width={20} />
                         <ChartTooltip
                             cursor={true}
-                            content={<ChartTooltipContent />}
+                            content={
+                                <ChartTooltipContent
+                                    labelFormatter={(_, payload) => {
+                                        const item = payload?.[0]?.payload
+                                        return item ? `${item.range} (${item.count} avaliações)` : ""
+                                    }}
+                                />
+                            }
                         />
-                        <Bar dataKey="crowdedness" fill="var(--color-crowdedness)" radius={8} />
+                        <Bar dataKey="value" radius={4}>
+                            {chartData.map((item) => (
+                                <Cell key={item.hour} fill={scoreColor(item.value)} />
+                            ))}
+                        </Bar>
                     </BarChart>
                 </ChartContainer>
             </CardContent>
@@ -260,41 +182,92 @@ function BusBarChart() {
     )
 }
 
-function PieChartCard({ title, description, data_config, chart_data }) {
+
+function ScoreSummary({ value, labels }) {
+    // undefined = ainda sem resposta do backend; null = respondeu, mas sem avaliações
+    if (value === undefined) return <p className="text-sm text-muted-foreground">—</p>
+    if (value === null) {
+        return <p className="text-sm text-muted-foreground">Sem avaliações para este filtro.</p>
+    }
     return (
-        <Card className="h-auto w-full flex flex-col">
-
-            <CardHeader className="items-center pb-0">
-                <CardTitle>{title}</CardTitle>
-                <CardDescription>{description}</CardDescription>
-            </CardHeader>
-
-            <CardContent className="flex-1 pb-0">
-                <div className="flex flex-col md:flex-row items-start gap-6 w-full">
-
-                    <ChartContainer config={data_config} className="w-full aspect-square max-h-[300px] min-w-0 flex-1">
-                        <PieChart>
-                            <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel />}/>
-                            <Pie data={chart_data} dataKey="count" nameKey="category"/>
-                        </PieChart>
-                    </ChartContainer>
-
-                    <div className="w-full md:w-[100px] lg:w-[125px] flex flex-col justify-start gap-3 shrink-0">
-                        {chart_data.map((item) => (
-                            <div key={data_config[item.category].label} className="flex items-center gap-2 min-w-0">
-                                <span
-                                    className="h-3 w-3 rounded-sm shrink-0"
-                                    style={{ backgroundColor: data_config[item.category].color }}
-                                />
-                                <span className="text-sm truncate">{data_config[item.category].label}</span>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </CardContent>
-        </Card>
+        <div className="flex items-baseline gap-2">
+            <span className="text-4xl font-bold" style={{ color: scoreColor(value) }}>{formatScore(value)}</span>
+            <span className="text-sm text-muted-foreground">de 5 · {scoreText(value, labels)}</span>
+        </div>
     )
 }
+
+function ProblemList({ items }) {
+    if (items === undefined) return <p className="text-sm text-muted-foreground">—</p>
+    if (!items?.length) {
+        return <p className="text-sm text-muted-foreground">Nenhum problema reportado.</p>
+    }
+    return (
+        <ul className="flex flex-col gap-3">
+            {items.map(({ problem, percentage }) => (
+                <li key={problem} className="flex flex-col gap-1">
+                    <div className="flex justify-between text-sm">
+                        <span>{problemLabel(problem)}</span>
+                        <span className="text-muted-foreground">{formatPercent(percentage)}</span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-muted">
+                        <div
+                            className="h-2 rounded-full bg-red-500/80"
+                            style={{ width: `${Math.min(100, percentage)}%` }}
+                        />
+                    </div>
+                </li>
+            ))}
+        </ul>
+    )
+}
+
+// Estatísticas filtradas por tudo: trecho, dia da semana e horário
+function StatsSection({ stats, loading, error, scope }) {
+    return (
+        <div className="w-full flex flex-col gap-3">
+            {error && <p role="alert" className="text-sm text-destructive">Erro ao carregar as estatísticas: {error}</p>}
+            {loading && !stats && <p className="text-sm text-muted-foreground">Carregando estatísticas…</p>}
+
+            <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Card className="w-full">
+                    <CardHeader>
+                        <CardTitle>Segurança</CardTitle>
+                        <CardDescription>{scope}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex flex-col gap-4">
+                        <ScoreSummary value={stats?.average_perceived_safety} labels={SAFETY_LABELS} />
+                        <div className="flex flex-col gap-2">
+                            <p className="text-sm font-medium">Incidentes mais comuns (% das avaliações)</p>
+                            <ProblemList items={stats?.main_safety_problems} />
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <Card className="w-full">
+                    <CardHeader>
+                        <CardTitle>Infraestrutura</CardTitle>
+                        <CardDescription>{scope}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex flex-col gap-4">
+                        <ScoreSummary value={stats?.average_infrastructure} labels={INFRASTRUCTURE_LABELS} />
+                        <div className="flex flex-col gap-2">
+                            <p className="text-sm font-medium">Problemas mais comuns (% das avaliações)</p>
+                            <ProblemList items={stats?.main_infrastructure_problems} />
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
+
+            {stats?.average_travel_time_minutes != null && stats.average_travel_time_minutes >= 0 && (
+                <p className="text-sm text-muted-foreground text-center">
+                    Tempo médio de viagem informado: {formatScore(stats.average_travel_time_minutes)} min
+                </p>
+            )}
+        </div>
+    )
+}
+
 
 function CommentsSection({ bus_line_id }) {
     const [newComment, setNewComment] = useState("");
@@ -377,51 +350,114 @@ function CommentsSection({ bus_line_id }) {
     )
 }
 
-export default function LineInfoPage() {
+
+function LineInfoContent({ lineId }) {
+    // "177H-10.1" -> { code: "177H-10", direction: 1 }
+    const parsed = useMemo(() => parseLineId(lineId), [lineId])
+
+    // nome do sentido (origem -> destino) e flag circular
+    const { line, loading: lineLoading } = useBusLineInfo(parsed)
+
+    // geometria e paradas da rota
+    const route = useBusRoute(parsed?.code, parsed?.direction)
+    const routeIndex = useMemo(
+        () => (route.features.length && route.stops.length
+            ? buildRouteIndex(route.features, route.stops, { circular: line?.circular })
+            : null),
+        [route.features, route.stops, line?.circular]
+    )
+
+    // filtros
+    const [day, setDay] = useState("all")
+    const [time, setTime] = useState(FULL_DAY)
+    const [start, setStart] = useState(null) // trecho: parada inicial
+    const [end, setEnd] = useState(null)     // trecho: parada final
+
+    // espera a pessoa parar de mexer nos horários antes de buscar
+    const debouncedTime = useDebouncedValue(time, 500)
+
+    const weekDays = WEEK_DAY_OPTIONS.find((option) => option.value === day)?.days ?? ALL_DAYS
+    // O backend exige section_start/section_end em /bus-line. Sem trecho escolhido,
+    // usamos a linha inteira (primeira até a última parada), então esperamos a rota carregar.
+    const picked = Boolean(start && end)
+    const firstStop = route.stops[0]
+    const lastStop = route.stops[route.stops.length - 1]
+    let section = null
+    if (picked) section = { start: start.sequence, end: end.sequence }
+    else if (firstStop) section = { start: firstStop.sequence, end: lastStop.sequence }
+    const common = parsed ? { busLineId: lineId, weekDays } : null
+
+    // mapa: dia + horário (todos os trechos)
+    const mapData = useBusLineMap(common && buildStatisticsSpec({ ...common, time: debouncedTime }))
+    // gráfico ao longo do dia: dia + trecho, ignora o horário
+    const dayChart = useBusLineStatistics(common && section && buildStatisticsSpec({ ...common, time: FULL_DAY, section }))
+    // estatísticas: dia + trecho + horário
+    const stats = useBusLineStatistics(common && section && buildStatisticsSpec({ ...common, time: debouncedTime, section }))
+
+    if (!parsed) {
+        return (
+            <p className="text-destructive">
+                Linha inválida: {lineId ? `"${lineId}"` : "nenhum identificador chegou do router"}.
+                O formato esperado é código.sentido, por exemplo 177H-10.1.
+            </p>
+        )
+    }
+
+    const dayLabel = WEEK_DAY_OPTIONS.find((option) => option.value === day)?.label
+    const sectionLabel = picked ? `${start.name} → ${end.name}` : "linha inteira"
+    const chartScope = `${dayLabel} · ${sectionLabel}`
+    const statsScope = `${chartScope} · ${time.start}–${time.end}`
+
+    let directionText = `Sentido ${parsed.direction}`
+    if (lineLoading) directionText = "Carregando sentido…"
+    else if (line) directionText = `${line.from} → ${line.to}${line.circular ? " (circular)" : ""}`
+
     return(
         <div className='flex flex-col justify-center items-center gap-3 lg:w-[700px] md:w-[500px] w-[350px]'>
 
             <div className="flex flex-col items-center">
-                <h1>XXXX-XX</h1>
-                <p>Sentido: Lorem Ipsum</p>
+                <h1>{line?.label ?? parsed.code}</h1>
+                <p>Sentido: {directionText}</p>
             </div>
-            
-            <DayOfWeekDropdown/>
 
-            <TimeIntervalSelector/>            
+            <DayOfWeekDropdown value={day} onChange={setDay} />
 
-            <MapTabs/>
+            <TimeIntervalSelector value={time} onChange={setTime} />
 
-            <BusBarChart/>
+            <SectionHeatmap
+                features={route.features}
+                stops={route.stops}
+                routeIndex={routeIndex}
+                routeLoading={route.loading}
+                routeError={route.error}
+                values={mapData.data}
+                valuesLoading={mapData.loading}
+                valuesError={mapData.error}
+                start={start} setStart={setStart}
+                end={end} setEnd={setEnd}
+            />
 
-            <div className='w-full grid grid-cols-2 gap-4'>
-                <PieChartCard
-                    title="Incidentes"
-                    description="Descrição"
-                    data_config={incidentsPieChartConfig}
-                    chart_data={incidentsPieChartData}
-                />
-                <PieChartCard
-                    title="Frota"
-                    description="Descrição"
-                    data_config={busFleetAgePieChartConfig}
-                    chart_data={busFleetAgePieChartData}
-                />
-                <PieChartCard
-                    title="Ar-condicionado"
-                    description="Descrição"
-                    data_config={busAirConditioningPieChartConfig}
-                    chart_data={busAirConditioningPieChartData}
-                />
-                <PieChartCard
-                    title="Falhas"
-                    description="Descrição"
-                    data_config={busBreakdownPieChartConfig}
-                    chart_data={busBreakdownPieChartData}
-                />
-            </div>
+            <DayChart
+                data={dayChart.data}
+                loading={dayChart.loading}
+                error={dayChart.error}
+                scope={chartScope}
+            />
+
+            <StatsSection
+                stats={stats.data}
+                loading={stats.loading}
+                error={stats.error}
+                scope={statsScope}
+            />
 
             <CommentsSection bus_line_id={"177H-10"}/>
         </div>
     )
+}
+
+export default function LineInfoPage() {
+    const { lineId } = useParams()
+    // key: ao trocar de linha, os filtros (dia, horário, trecho) recomeçam do zero
+    return <LineInfoContent key={lineId} lineId={lineId} />
 }
