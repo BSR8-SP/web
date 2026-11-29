@@ -1,11 +1,9 @@
-import '../App.css'
+import GeneralMapTabs from '../components/map/GeneralMapTabs'
 
 export default function GeneralMapPage() {
 
     return(
-        <div className='w-full flex flex-col justify-center items-center'>
-            GeneralMap page
-        </div>
+        <GeneralMapTabs />
     )
 
 }

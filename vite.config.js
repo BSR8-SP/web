@@ -6,6 +6,10 @@ import path from "node:path";
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  test: {
+    environment: "jsdom",
+    include: ["src/**/*.component.test.jsx"],
+  },
   resolve: {
     alias: {
       "@": path.resolve(process.cwd(), "src"),
@@ -19,6 +23,11 @@ export default defineConfig({
         headers: { "ngrok-skip-browser-warning": "true" },
       },
       "/ratings": {
+        target: "https://ranked-brunch-send.ngrok-free.dev",
+        changeOrigin: true,
+        headers: { "ngrok-skip-browser-warning": "true" },
+      },
+      "/statistics": {
         target: "https://ranked-brunch-send.ngrok-free.dev",
         changeOrigin: true,
         headers: { "ngrok-skip-browser-warning": "true" },
