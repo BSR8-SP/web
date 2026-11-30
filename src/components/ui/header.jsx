@@ -16,7 +16,7 @@ function Header({
     return (
         <header className="dark relative z-50 w-full bg-[rgb(0,0,0)] text-[rgb(255,255,255)] h-[72px] px-4 flex items-center justify-between">
 
-            <div className="flex flex-row items-center gap-5 mr-10">
+            <div className="flex flex-row items-center gap-5 mr-20">
                 <Link to="/" className="shrink-0">
                     <img src={LogoMark} alt="Logo mark" className="h-[64px] w-auto transition-transform duration-700 ease-out hover:rotate-[360deg] hover:ease-in-out"/>
                 </Link>
@@ -30,7 +30,7 @@ function Header({
             <div>
 
             {/* Navigation bar shown on desktop (i.e. large screens) */}
-            <div className="hidden md:block">
+            <div className="hidden lg:block">
                 <NavigationMenu>
                     <NavigationMenuList>
 
@@ -64,7 +64,7 @@ function Header({
         
 
             {/* Navigation bar shown on mobile (i.e. smaller screens) */}
-            <div className="md:hidden">
+            <div className="lg:hidden">
                 <DropdownMenu>
                     <DropdownMenuTrigger render={<Button variant="ghost" />}>
                         ☰
