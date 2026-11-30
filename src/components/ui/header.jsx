@@ -1,11 +1,9 @@
-import * as React from "react"
 // import { NavLink } from "react-router";
-import { cn } from "cn"
 import LogoMark from '../../assets/logo-mark.svg'
 import LogoText1 from '../../assets/logo_text_1.png'
 import { Button } from './button'
-import { NavigationMenu, NavigationMenuContent, NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuTrigger, } from './navigation-menu'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './dropdown-menu'
+import { NavigationMenu, NavigationMenuItem, NavigationMenuLink, NavigationMenuList } from './navigation-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from './dropdown-menu'
 import { Link } from 'react-router'
 
 function Header({
