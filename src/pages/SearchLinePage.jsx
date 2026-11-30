@@ -38,7 +38,11 @@ export default function SearchLinePage() {
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
-                    <Button onClick={handleSearch} disabled={isLoading}>
+                    <Button
+                        onClick={handleSearch}
+                        disabled={isLoading}
+                        className="cursor-pointer"
+                    >
                         {isLoading ? "Pesquisando..." : "Pesquisar"}
                     </Button>
                 </div>

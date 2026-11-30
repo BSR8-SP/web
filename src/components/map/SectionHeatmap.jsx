@@ -110,8 +110,8 @@ export default function SectionHeatmap({
       <CardContent className="flex flex-col gap-4">
         <Tabs value={metric} onValueChange={setMetric}>
           <TabsList>
-            <TabsTrigger value="crowdedness">Lotação do ônibus</TabsTrigger>
-            <TabsTrigger value="traffic">Trânsito</TabsTrigger>
+            <TabsTrigger className="cursor-pointer" value="crowdedness">Lotação do ônibus</TabsTrigger>
+            <TabsTrigger className="cursor-pointer" value="traffic">Trânsito</TabsTrigger>
           </TabsList>
         </Tabs>
 
@@ -122,7 +122,10 @@ export default function SectionHeatmap({
               value={start?.key ?? ""}
               onChange={handleStartChange}
               disabled={stops.length === 0}
-              className={selectClass}
+              className={`
+                cursor-pointer
+                ${selectClass}
+              `}
             >
               <option value="">Linha inteira</option>
               {stops.map((stop) => (
@@ -137,7 +140,10 @@ export default function SectionHeatmap({
               value={end?.key ?? ""}
               onChange={handleEndChange}
               disabled={!start}
-              className={selectClass}
+              className={`
+                cursor-pointer
+                ${selectClass}
+              `}
             >
               <option value="">Escolher uma parada</option>
               {stops.map((stop, index) => (
