@@ -10,6 +10,7 @@ function MainPageButton({ path, text, image }) {
 
     return (
         <button className='bg-[#F08921] hover:bg-[#fcb45b] hover:cursor-pointer shadow border border-black
+                        transition-all duration-400
                         w-full  h-[110px] md:w-[300px] p-10 rounded-full
                         flex items-center justify-center gap-5
                         font-carl-sans font-bold'

@@ -8,6 +8,19 @@ export function useComments(bus_line_id, page = 1, limit = 10) {
     const [isInteracting, setIsInteracting] = useState(false);
     const [error, setError] = useState(null);
 
+
+    // obtain client id
+    function getClientId() {
+        let clientId = localStorage.getItem("client_id");
+    
+        if (!clientId) {
+            clientId = crypto.randomUUID();
+            localStorage.setItem("client_id", clientId);
+        }
+    
+        return clientId;
+    }
+
     // GET /comments/fetch
     const fetchComments = useCallback(async () => {
         setIsLoading(true);
@@ -20,7 +33,11 @@ export function useComments(bus_line_id, page = 1, limit = 10) {
                 limit: String(limit)
             });
 
-            const data = await apiRequest(`/comments/fetch?${params}`);
+            const data = await apiRequest(`/comments/fetch?${params}`, {
+                headers: {
+                    "x-client-id": getClientId()
+                }
+            });
             setComments(data);
         }
         catch (err) { setError(err.message); }
@@ -58,7 +75,13 @@ export function useComments(bus_line_id, page = 1, limit = 10) {
                 interaction_type
             });
 
-            const updatedComment = await apiRequest(`/comments/interact?${params}`, { method: "POST" });
+            const updatedComment = await apiRequest(`/comments/interact?${params}`, {
+                method: "POST",
+                headers: {
+                    "x-client-id": getClientId()
+                }
+            });
+            console.log("Resposta da interação:", updatedComment);
 
             setComments((prev) =>
                 prev.map((comment) =>
@@ -73,6 +96,7 @@ export function useComments(bus_line_id, page = 1, limit = 10) {
         catch (err) { setError(err.message); return null; }
         finally     { setIsInteracting(false); }
     };
+
 
     // fetch comments when the parameters change
     useEffect(() => {fetchComments();}, [fetchComments]);
