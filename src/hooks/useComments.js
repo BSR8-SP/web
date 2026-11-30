@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { apiRequest } from "../lib/api";
+import { apiRequest } from "../services/http";
 
 export function useComments(bus_line_id, page = 1, limit = 10) {
     const [comments, setComments] = useState([]);
