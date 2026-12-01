@@ -63,13 +63,17 @@ function DayOfWeekDropdown({ value, onChange }) {
     return (
         <Select items={WEEK_DAY_OPTIONS} value={value} onValueChange={(next) => next && onChange(next)}>
             <SelectTrigger className="w-[200px]">
-                <SelectValue placeholder="Selecione um dia" />
+                <SelectValue placeholder="Selecione um dia" className="cursor-pointer"/>
             </SelectTrigger>
 
             <SelectContent>
                 <SelectGroup>
                     {WEEK_DAY_OPTIONS.map((item) => (
-                        <SelectItem key={item.value} value={item.value}>
+                        <SelectItem
+                            className="cursor-pointer"
+                            key={item.value}
+                            value={item.value}
+                        >
                             {item.label}
                         </SelectItem>
                     ))}
@@ -145,8 +149,8 @@ function DayChart({ data, loading, error, scope }) {
             <CardContent className="flex flex-col gap-4">
                 <Tabs value={metric} onValueChange={setMetric}>
                     <TabsList>
-                        <TabsTrigger value="crowdedness">Lotação</TabsTrigger>
-                        <TabsTrigger value="traffic">Trânsito</TabsTrigger>
+                        <TabsTrigger className="cursor-pointer" value="crowdedness">Lotação</TabsTrigger>
+                        <TabsTrigger className="cursor-pointer" value="traffic">Trânsito</TabsTrigger>
                     </TabsList>
                 </Tabs>
 
@@ -310,6 +314,7 @@ function CommentsSection({ bus_line_id, directionText }) {
                 <Button
                     onClick={handleSubmit}
                     disabled={isCreating || !newComment.trim()}
+                    className="cursor-pointer"
                 >
                     {isCreating ? "Enviando..." : "Comentar"}
                 </Button>
@@ -339,6 +344,14 @@ function CommentsSection({ bus_line_id, directionText }) {
                                     comment.my_reaction === "positive" ? "remove" : "positive"
                                 )}
                                 disabled={isInteracting}
+                                className={`
+                                    hover:cursor-pointer
+                                    ${
+                                        comment.my_reaction === "positive"
+                                        ? "bg-primary text-primary-foreground hover:bg-primary/50"
+                                        : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                                    }
+                                `}
                             >
                                 <ThumbsUp/>
                                 {comment.interactions_positive}
@@ -349,6 +362,15 @@ function CommentsSection({ bus_line_id, directionText }) {
                                     comment.id,
                                     comment.my_reaction === "negative" ? "remove" : "negative"
                                 )}
+                                disabled={isInteracting}
+                                className={`
+                                    hover:cursor-pointer
+                                    ${
+                                        comment.my_reaction === "negative"
+                                        ? "bg-primary text-primary-foreground hover:bg-primary/50"
+                                        : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                                    }
+                                `}
                             >
                                 <ThumbsDown/>
                                 {comment.interactions_negative}

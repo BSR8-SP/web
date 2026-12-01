@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="2000"
+   height="2000"
+   viewBox="0 0 2000 2000"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs1" />
+  <g
+     id="layer2">
+    <path
+       style="fill:#f57423;stroke-width:0;fill-opacity:1"
+       d="M 562.01648,1149.8824 923.58491,1000 562.57862,849.68554 201.56991,999.95572 Z"
+       id="path8" />
+    <path
+       style="fill:#9d0a10;stroke-width:0;fill-opacity:1"
+       d="M 946.47799,1053.3779 796.54088,1415.566 434.5912,1565.4874 584.74843,1203.3019 Z"
+       id="path7" />
+    <path
+       style="fill:#00a6da;stroke-width:0;fill-opacity:1"
+       d="M 999.78895,1076.2254 1149.8824,1437.9228 1000.0113,1798.953 850.08466,1438.0062 Z"
+       id="path6" />
+    <path
+       style="fill:#00654f;stroke-width:0;fill-opacity:1"
+       d="m 1053.489,1053.489 362.3129,150.2846 149.8428,361.7924 -362.107,-150.0786 z"
+       id="path5" />
+    <path
+       style="fill:#ee1c25;stroke-width:0;fill-opacity:1"
+       d="m 1437.9506,850.08466 361.0274,149.95464 -361.5277,150.4546 -360.8358,-150.2602 z"
+       id="path4" />
+    <path
+       style="fill:#ffde00;stroke-width:0;fill-opacity:1"
+       d="m 1565.4874,434.5912 -150,362.34276 -362.0283,149.64623 149.9566,-362.27206 z"
+       id="path3" />
+    <path
+       style="fill:#005f99;stroke-width:0;fill-opacity:1"
+       d="m 1000.0113,201.48652 149.6742,360.6204 -149.2851,361.80147 -150.08593,-361.9587 z"
+       id="path2" />
+    <path
+       style="fill:#4cb757;stroke-width:0;fill-opacity:1"
+       d="M 434.47327,434.51258 796.7737,584.75285 946.6195,946.50158 584.39466,796.69812 Z"
+       id="path9" />
+  </g>
+</svg>
