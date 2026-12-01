@@ -1,7 +1,7 @@
 // Casos HT-01 a HT-09. Nível: unitário (fetch substituído por um dublê).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const DEFAULT_API = "https://ranked-brunch-send.ngrok-free.dev";
+const DEFAULT_API = "http://localhost:8000";
 const json = (status, body) => ({ ok: status < 400, status, json: async () => body });
 
 let fetchMock;

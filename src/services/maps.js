@@ -4,7 +4,7 @@
 // normalizeLine e normalizeRoute seguem o formato real devolvido pelo backend.
 
 const API_URL = (
-    import.meta.env.VITE_API_URL ?? "https://ranked-brunch-send.ngrok-free.dev"
+    import.meta.env.VITE_API_URL ?? "http://localhost:8000"
   ).replace(/\/$/, "");
   
   async function request(path, params, signal) {
