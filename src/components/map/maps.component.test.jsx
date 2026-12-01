@@ -1,10 +1,7 @@
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import TransitTripMap from "./TransitTripMap";
-import TransitMap from "./TransitMap";
-import TransitLayer from "./TransitLayer";
 import LateReportMap from "./LateReportMap";
 import GeneralMapTabs from "./GeneralMapTabs";
 
@@ -81,100 +78,6 @@ function LateReportFixture() {
   const [end, setEnd] = useState(null);
   return <LateReportMap line={line} setLine={setLine} direction={direction} setDirection={setDirection} start={start} setStart={setStart} end={end} setEnd={setEnd} />;
 }
-
-describe("TransitTripMap", () => {
-  it("sélectionne un trajet et affiche les deux arrêts", async () => {
-    const user = userEvent.setup();
-    render(<TransitTripMap route={{ ref: "1000", relationId: 1 }} routeFeatures={routeFeatures} stops={stops} />);
-
-    await user.selectOptions(screen.getByLabelText("Départ"), "A");
-    expect(within(screen.getByLabelText("Arrivée")).getByRole("option", { name: "A" }).disabled).toBe(true);
-    await user.selectOptions(screen.getByLabelText("Arrivée"), "C");
-    await user.click(screen.getByRole("button", { name: "Afficher le trajet" }));
-
-    expect(screen.getByText("Départ : A")).toBeTruthy();
-    expect(screen.getByText("Arrivée : C")).toBeTruthy();
-    expect(screen.getAllByTestId("geojson")).toHaveLength(2);
-  });
-
-  it("efface le trajet quand le départ change et désactive une liste vide", async () => {
-    const user = userEvent.setup();
-    const { rerender } = render(<TransitTripMap route={{ ref: "1000" }} routeFeatures={routeFeatures} stops={stops} />);
-    await user.selectOptions(screen.getByLabelText("Départ"), "A");
-    await user.selectOptions(screen.getByLabelText("Arrivée"), "B");
-    await user.click(screen.getByRole("button", { name: "Afficher le trajet" }));
-    await user.selectOptions(screen.getByLabelText("Départ"), "C");
-    expect(screen.getByLabelText("Arrivée").value).toBe("");
-    expect(screen.queryByText("Départ : A")).toBeNull();
-    rerender(<TransitTripMap route={{ ref: "1000" }} routeFeatures={routeFeatures} stops={[]} />);
-    expect(screen.getByRole("button", { name: "Afficher le trajet" }).disabled).toBe(true);
-    expect(screen.getByText("Aucun arrêt disponible pour cette ligne.")).toBeTruthy();
-  });
-
-  it("signale l’absence de tracé", async () => {
-    const user = userEvent.setup();
-    render(<TransitTripMap route={{ ref: "1000" }} routeFeatures={[]} stops={stops} />);
-    await user.selectOptions(screen.getByLabelText("Départ"), "A");
-    await user.selectOptions(screen.getByLabelText("Arrivée"), "C");
-    await user.click(screen.getByRole("button", { name: "Afficher le trajet" }));
-    expect(screen.getByRole("alert").textContent).toContain("Aucun tracé continu");
-  });
-});
-
-describe("TransitMap", () => {
-  it("charge uniquement les lignes de bus valides et permet de changer de ligne", async () => {
-    const user = userEvent.setup();
-    const second = { ...routeFeatures[0], properties: { ref: "2000", route: "bus", osm_relation_id: 2 } };
-    const invalid = { ...routeFeatures[0], properties: { ref: "3000", route: "train", osm_relation_id: 3 } };
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response(collection([...routeFeatures, second, invalid]))));
-    render(<TransitMap routeRef="1000" />);
-    await screen.findByRole("option", { name: /2000/ });
-    const select = screen.getByLabelText("Ligne de bus");
-    expect(select.value).toBe("1");
-    expect(screen.queryByRole("option", { name: /3000/ })).toBeNull();
-    await user.selectOptions(select, "2");
-    expect(select.value).toBe("2");
-  });
-
-  it("affiche les erreurs de chargement et de géolocalisation", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response(null, false)));
-    vi.stubGlobal("navigator", { geolocation: { getCurrentPosition: (_, failure) => failure() } });
-    render(<TransitMap />);
-    expect((await screen.findByRole("alert")).textContent).toContain("Impossible de charger les lignes");
-    expect(screen.getByText(/Position indisponible/)).toBeTruthy();
-  });
-
-  it("affiche la position obtenue et permet de la rafraîchir", async () => {
-    const user = userEvent.setup();
-    const getCurrentPosition = vi.fn((success) => success({ coords: { latitude: -23.55, longitude: -46.63 } }));
-    vi.stubGlobal("navigator", { geolocation: { getCurrentPosition } });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response(collection(routeFeatures))));
-    render(<TransitMap />);
-    expect(await screen.findByText("Votre position")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Actualiser ma position" }));
-    expect(getCurrentPosition).toHaveBeenCalledTimes(2);
-    expect(mockMap.flyTo).toHaveBeenCalledWith([-23.55, -46.63], 14);
-  });
-});
-
-describe("TransitLayer", () => {
-  it("filtre les géométries invalides des lignes et des arrêts", async () => {
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    vi.stubGlobal("fetch", vi.fn((url) => Promise.resolve(response(url.includes("routes")
-      ? collection([...routeFeatures, stops[0]])
-      : collection([...stops, routeFeatures[0]])))));
-    render(<TransitLayer />);
-    await waitFor(() => expect(screen.getAllByTestId("geojson")).toHaveLength(2));
-    expect(screen.getAllByTestId("geojson").map((element) => element.dataset.features)).toEqual(["1", "3"]);
-  });
-
-  it("affiche une erreur lorsque les données des arrêts sont indisponibles", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.stubGlobal("fetch", vi.fn((url) => Promise.resolve(url.includes("routes") ? response(collection(routeFeatures)) : response(null, false))));
-    render(<TransitLayer />);
-    expect(await screen.findByText(/Erreur de chargement des arrêts : HTTP 500/)).toBeTruthy();
-  });
-});
 
 describe("LateReportMap", () => {
   it("sélectionne un segment puis réinitialise les arrêts au changement de ligne", async () => {

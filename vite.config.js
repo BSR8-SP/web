@@ -12,9 +12,8 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       // Meta do plano de testes: 80% só nos módulos com lógica (utils, services, hooks).
-      // routePath.js, transitData.js e useTransitData.js não são usados por nenhuma tela.
       include: ["src/utils/**/*.js", "src/services/**/*.js", "src/hooks/**/*.js"],
-      exclude: ["**/*.test.js", "src/utils/routePath.js", "src/services/transitData.js", "src/hooks/useTransitData.js"],
+      exclude: ["**/*.test.js"],
       reporter: ["text", "json-summary"],
       thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
     },

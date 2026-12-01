@@ -9,9 +9,15 @@ Ao ampliar o mapa, os distritos são divididos em áreas menores, que mostram a
 média das avaliações em cada área; a divisão fica mais detalhada a cada dois
 níveis de zoom, até o nível 17. Áreas sem avaliações aparecem em cinza.
 
-Para usar um backend diferente do padrão, configure `VITE_API_URL` com a URL
-do servidor antes de iniciar o Vite. Defina `VITE_API_URL` como vazio para usar
-o proxy de desenvolvimento configurado em `vite.config.js`.
+Por padrão o front chama o backend em `http://localhost:8000`. Para usar outro
+servidor, configure `VITE_API_URL` com a URL dele (sem barra no final), por
+exemplo num arquivo `.env.local` (veja `.env.example`). Defina `VITE_API_URL`
+como vazio para usar o proxy de desenvolvimento configurado em `vite.config.js`.
+
+Na Vercel, `VITE_API_URL` é a URL do backend no Render e entra no build: ao
+mudar a variável, faça um novo deploy. O `vercel.json` manda todas as rotas
+(`/lineinfo/...`, `/generalmap` etc.) para o `index.html`, para o React Router
+funcionar ao recarregar a página.
 
 ## Testes
 

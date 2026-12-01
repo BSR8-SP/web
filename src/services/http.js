@@ -2,7 +2,7 @@
 // Com VITE_API_URL vazio (proxy do Vite), as URLs são relativas à origem da página.
 
 const API_URL = (
-    import.meta.env.VITE_API_URL ?? "https://ranked-brunch-send.ngrok-free.dev"
+    import.meta.env.VITE_API_URL ?? "http://localhost:8000"
   ).replace(/\/$/, "");
   
   // O FastAPI devolve erros de validação (422) como uma lista em `detail`:
