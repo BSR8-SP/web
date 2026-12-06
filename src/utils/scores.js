@@ -27,3 +27,12 @@ export const formatScore = (value) =>
 
 export const formatPercent = (value) =>
   `${value.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}%`;
+
+/** Minutos -> texto curto: 42 -> "42 min", 78 -> "1 h 18 min", 120 -> "2 h". */
+export function formatDuration(minutes) {
+  const total = Math.max(0, Math.round(minutes));
+  if (total < 60) return `${total} min`;
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  return rest ? `${hours} h ${rest} min` : `${hours} h`;
+}

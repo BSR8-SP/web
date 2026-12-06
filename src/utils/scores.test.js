@@ -1,6 +1,6 @@
-// Casos SR-01 a SR-06. Nível: unitário.
+// Casos SR-01 a SR-08. Nível: unitário.
 import { describe, expect, it } from "vitest";
-import { NO_DATA_COLOR, SCORE_GRADIENT, formatPercent, formatScore, scoreColor } from "./scores";
+import { NO_DATA_COLOR, SCORE_GRADIENT, formatDuration, formatPercent, formatScore, scoreColor } from "./scores";
 
 describe("scores", () => {
   it.each([null, undefined])("SR-01 (CB+CP) sem dado (%j) -> azul escuro [C1-V]", (value) => {
@@ -40,5 +40,23 @@ describe("scores", () => {
     expect(SCORE_GRADIENT.startsWith(`linear-gradient(to right, ${scoreColor(1)}`)).toBe(true);
     expect(SCORE_GRADIENT.endsWith(`${scoreColor(5)})`)).toBe(true);
     expect(SCORE_GRADIENT.match(/hsl\(/g)).toHaveLength(9);
+  });
+
+  it.each([
+    [0, "0 min"],
+    [42.4, "42 min"],
+    [59.4, "59 min"],
+    [-3, "0 min"],
+  ])("SR-07 (CB+CP) %d minutos (< 60) -> só minutos [C1-V, limite 59/60]", (value, text) => {
+    expect(formatDuration(value)).toBe(text);
+  });
+
+  it.each([
+    [59.6, "1 h"],
+    [60, "1 h"],
+    [78, "1 h 18 min"],
+    [125, "2 h 5 min"],
+  ])("SR-08 (CB+CP) %d minutos (>= 60) -> horas, e minutos se sobrar [C1-F, C2-V/F]", (value, text) => {
+    expect(formatDuration(value)).toBe(text);
   });
 });
