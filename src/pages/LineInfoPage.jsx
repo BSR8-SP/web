@@ -12,7 +12,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from "../components
 
 import { Bar, BarChart, Cell, CartesianGrid, XAxis, YAxis } from "recharts"
 
-import { ThumbsDown, ThumbsUp } from "lucide-react"
+import { Clock, ThumbsDown, ThumbsUp } from "lucide-react"
 
 import { TimeInput } from '../components/ui/time-input'
 import SectionHeatmap from '../components/map/SectionHeatmap.jsx'
@@ -22,7 +22,7 @@ import { useBusLineInfo, useBusLineMap, useBusLineStatistics } from '../hooks/us
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { buildRouteIndex } from '../utils/routeSlice'
 import { ALL_DAYS, FULL_DAY, WEEK_DAY_OPTIONS, buildStatisticsSpec, parseLineId } from '../utils/statisticsSpec'
-import { formatPercent, formatScore, scoreColor } from '../utils/scores'
+import { formatDuration, formatPercent, formatScore, scoreColor } from '../utils/scores'
 
 
 // Textos dos valores que o formulário de avaliação envia (e um fallback para os demais)
@@ -269,12 +269,45 @@ function StatsSection({ stats, loading, error, scope }) {
                 </Card>
             </div>
 
-            {stats?.average_travel_time_minutes != null && stats.average_travel_time_minutes >= 0 && (
-                <p className="text-sm text-muted-foreground text-center">
-                    Tempo médio de viagem informado: {formatScore(stats.average_travel_time_minutes)} min
-                </p>
-            )}
         </div>
+    )
+}
+
+
+// Tempo esperado da viagem em destaque, logo abaixo dos seletores de dia e horário.
+// O backend só calcula a média com avaliações do trecho exato escolhido.
+function TravelTimeHighlight({ stats, loading, sectionLabel, scope }) {
+    const minutes = stats?.average_travel_time_minutes
+    const hasValue = minutes != null && minutes >= 0
+
+    let value = "—"
+    if (hasValue) value = formatDuration(minutes)
+    else if (loading || stats === undefined) value = "Calculando…"
+
+    return (
+        <section
+            aria-label="Tempo esperado da viagem"
+            className="w-full rounded-2xl border border-orange-200 bg-orange-50/70 px-5 py-4 flex items-center gap-4"
+        >
+            <span className="shrink-0 size-12 rounded-full bg-white flex items-center justify-center text-[#d9771a] shadow-sm">
+                <Clock className="size-6" aria-hidden="true" />
+            </span>
+            <div className="flex-1 min-w-0 flex flex-col">
+                <span className="text-sm font-medium text-neutral-600">Tempo esperado da viagem · {sectionLabel}</span>
+                {hasValue || stats === undefined || loading ? (
+                    <span className="text-3xl font-bold text-neutral-900 tabular-nums">{value}</span>
+                ) : (
+                    <span className="text-base font-semibold text-neutral-800 py-1">
+                        Ainda não há tempo informado para este trecho.
+                    </span>
+                )}
+                <span className="text-xs text-muted-foreground">
+                    {hasValue
+                        ? `Média de quem avaliou este trecho · ${scope}`
+                        : "Escolha o início e o fim do trecho no mapa abaixo para ver outros trechos."}
+                </span>
+            </div>
+        </section>
     )
 }
 
@@ -457,6 +490,13 @@ function LineInfoContent({ lineId }) {
             <DayOfWeekDropdown value={day} onChange={setDay} />
 
             <TimeIntervalSelector value={time} onChange={setTime} />
+
+            <TravelTimeHighlight
+                stats={stats.data}
+                loading={stats.loading}
+                sectionLabel={sectionLabel}
+                scope={statsScope}
+            />
 
             <SectionHeatmap
                 features={route.features}
